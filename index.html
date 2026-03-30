@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PokéAPI Variációk Keresője</title>
+    <style>
+        /* --- CSS ALAPOK --- */
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        h1 { color: #333; margin-top: 20px; }
+
+        /* --- KERESŐ (Flexbox) --- */
+        .search-container {
+            display: flex;
+            gap: 10px;
+            margin: 20px;
+            background: white;
+            padding: 20px;
+            border-radius: 50px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        input {
+            padding: 10px 20px;
+            border: 2px solid #ddd;
+            border-radius: 25px;
+            outline: none;
+            font-size: 16px;
+        }
+
+        button {
+            padding: 10px 25px;
+            background-color: #ef5350;
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        button:hover { background-color: #d32f2f; }
+
+        /* --- KÁRTYA RÁCS (Grid) --- */
+        #pokemonContainer {
+            display: grid;
+            /* Automatikusan méretezi az oszlopokat a képernyőhöz */
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 25px;
+            width: 90%;
+            max-width: 1200px;
+            padding-bottom: 50px;
+        }
+
+        /* --- EGYEDI KÁRTYA (Flexbox belső elrendezés) --- */
+        .pokemon-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            border-radius: 20px;
+            color: white;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.3);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+            text-transform: capitalize;
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .pokemon-card img {
+            width: 140px;
+            filter: drop-shadow(0 5px 5px rgba(0,0,0,0.2));
+        }
+
+        /* --- TÍPUS SZÍNEK --- */
+        .fire { background: linear-gradient(135deg, #ff9d55, #ff4d4d); }
+        .water { background: linear-gradient(135deg, #5090d6, #3366ff); }
+        .grass { background: linear-gradient(135deg, #63bc5a, #2eb82e); }
+        .electric { background: linear-gradient(135deg, #f4d23c, #e6b800); }
+        .psychic { background: linear-gradient(135deg, #fa7179, #ff3377); }
+        .ghost { background: linear-gradient(135deg, #705898, #493963); }
+        .bug { background: linear-gradient(135deg, #a8b820, #6d7815); }
+        .rock { background: linear-gradient(135deg, #b8a038, #786824); }
+        .ground { background: linear-gradient(135deg, #e0c068, #927d44); }
+        .poison { background: linear-gradient(135deg, #a040a0, #682a68); }
+        .default-type { background: linear-gradient(135deg, #a8a878, #707040); }
+
+    </style>
+</head>
+<body>
+
+    <h1>Pokémon Variációk Kereső</h1>
+
+    <div class="search-container">
+        <input type="text" id="pokemonName" placeholder="Írd be: pikachu vagy charizard">
+        <button onclick="fetchAllVarieties()">Összes variáció keresése</button>
+    </div>
+
+    <div id="pokemonContainer"></div>
+
+    <script>
+        async function fetchAllVarieties() {
+            const nameInput = document.getElementById("pokemonName");
+            const name = nameInput.value.toLowerCase().trim();
+            const container = document.getElementById("pokemonContainer");
+
+            if (!name) return;
+            
+            // Tisztítás új keresés előtt
+            container.innerHTML = "<p>Adatok betöltése...</p>";
+
+            try {
+                // 1. Lekérjük a faj (species) adatait
+                const speciesRes = await fetch(`https://pokeapi.co/api/v2/pokemon-species/${name}`);
+                if (!speciesRes.ok) throw new Error("Sajnos nem találtam ilyen Pokémont!");
+                
+                const speciesData = await speciesRes.json();
+                container.innerHTML = ""; // Töröljük a betöltés feliratot
+
+                // 2. Végigmegyünk a variációkon
+                for (const item of speciesData.varieties) {
+                    const pokeRes = await fetch(item.pokemon.url);
+                    const pokeData = await pokeRes.json();
+
+                    createCard(pokeData);
+                }
+            } catch (error) {
+                container.innerHTML = `<p style="color: red;">${error.message}</p>`;
+            }
+        }
+
+        function createCard(data) {
+            const container = document.getElementById("pokemonContainer");
+            
+            // Típus meghatározása a háttérszínhez
+            const mainType = data.types[0].type.name;
+            const formattedName = data.name.replace(/-/g, " ");
+
+            const card = document.createElement("div");
+            // Ha a típus nincs benne a CSS-ben, kap egy alap 'default-type' színt
+            card.className = `pokemon-card ${mainType}`;
+            
+            card.innerHTML = `
+                <img src="${data.sprites.front_default || 'https://via.placeholder.com/150'}" alt="${data.name}">
+                <h3>${formattedName}</h3>
+                <p>Típus: ${mainType}</p>
+                <p>ID: #${data.id}</p>
+            `;
+
+            container.appendChild(card);
+        }
+    </script>
+</body>
+</html>
